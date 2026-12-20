@@ -1,0 +1,22 @@
+--- a/linux/common.sh
++++ b/linux/common.sh
+@@ -185,10 +185,15 @@ runner_paths() {
+ preflight() {
+     local dxil
+     layout
+-    [[ $(uname -m) == x86_64 ]] || die 'The portable build requires x86-64 Linux.'
+-    if [[ -r /proc/cpuinfo ]] && ! grep -qw avx2 /proc/cpuinfo; then
+-        die 'The portable build requires an x86-64-v3 processor with AVX2.'
+-    fi
++    case $(uname -m) in
++        x86_64)
++            if [[ -r /proc/cpuinfo ]] && ! grep -qw avx2 /proc/cpuinfo; then
++                die 'The portable build requires an x86-64-v3 processor with AVX2.'
++            fi
++            ;;
++        aarch64) ;;
++        *) die 'The portable build requires x86-64 or aarch64 Linux.' ;;
++    esac
+     for dxil in "$shaders"/*.dxil; do
+         [[ -f $dxil && -s $dxil ]] || die "Missing or empty compiled shaders in $shaders. Extract the full ZIP."
+     done

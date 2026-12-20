@@ -1,0 +1,95 @@
+--- a/launcher/src-tauri/src/platform/linux/desktop.rs
++++ b/launcher/src-tauri/src/platform/linux/desktop.rs
+@@ -27,7 +27,7 @@ pub(crate) fn check_desktop() -> Result<()> {
+ }
+ 
+ pub(crate) fn open(target: &OsStr) -> Result<()> {
+-    let mut child = super::command("/usr/bin/xdg-open")
++    let mut child = super::command("xdg-open")
+         .arg(target)
+         .stdin(Stdio::null())
+         .env_remove("BASH_ENV")
+--- a/launcher/src-tauri/src/platform/linux/hardware.rs
++++ b/launcher/src-tauri/src/platform/linux/hardware.rs
+@@ -208,7 +208,7 @@ fn probe() -> (Hardware, Inventory) {
+     let root = Path::new("/");
+     let mut inventory = describe(&mut hardware, root, "");
+     if inventory.has_nvidia {
+-        let mut cmd = std::process::Command::new("/usr/bin/nvidia-smi");
++        let mut cmd = std::process::Command::new("nvidia-smi");
+         cmd.args([
+             "--query-gpu=pci.bus_id,name,memory.total",
+             "--format=csv,noheader,nounits",
+--- a/launcher/src-tauri/src/platform/linux/launch.rs
++++ b/launcher/src-tauri/src/platform/linux/launch.rs
+@@ -119,12 +119,12 @@ pub(super) fn live_group(group_id: u32, skip_leader: bool) -> Result<bool> {
+ fn stop_after_leader_exit_escalates_without_touching_another_group() {
+     use std::{process::Stdio, thread::sleep};
+     let tmp = tempfile::tempdir().unwrap();
+-    let mut cmd = Command::new("/bin/bash");
+-    cmd.current_dir(tmp.path()).args(["-c",r#"(trap '' TERM; echo ready > alive; exec /bin/sleep 30) & while ! test -f alive; do :; done"#]).stdout(Stdio::null());
++    let mut cmd = Command::new("bash");
++    cmd.current_dir(tmp.path()).args(["-c",r#"(trap '' TERM; echo ready > alive; exec sleep 30) & while ! test -f alive; do :; done"#]).stdout(Stdio::null());
+     let mut installation =
+         crate::instance::lock_install_pair(tmp.path(), &tmp.path().join("app")).unwrap();
+     let mut running = RunningChild::spawn(cmd, &mut installation).unwrap();
+-    let mut other = Command::new("/bin/sleep").arg("5").spawn().unwrap();
++    let mut other = Command::new("sleep").arg("5").spawn().unwrap();
+     let start = Instant::now();
+     while !tmp.path().join("alive").exists() {
+         assert!(start.elapsed() < Duration::from_secs(2));
+--- a/launcher/src-tauri/src/platform/linux/paths.rs
++++ b/launcher/src-tauri/src/platform/linux/paths.rs
+@@ -72,7 +72,7 @@ impl Environment {
+     }
+     pub(super) fn resolved(&self, p: &Path) -> Result<PathBuf> {
+         // Match common.sh linux_path, including dangling aliases and missing leaves.
+-        let out = Command::new("/usr/bin/realpath")
++        let out = Command::new("realpath")
+             .args(["-mz", "--"])
+             .arg(self.expand(p)?)
+             .output()?;
+@@ -276,7 +276,7 @@ impl Install {
+         Ok(install)
+     }
+     pub(super) fn script(&self, env: &Environment, name: &str) -> Command {
+-        let mut cmd = Command::new("/bin/bash");
++        let mut cmd = Command::new("bash");
+         cmd.env_clear()
+             .envs(&env.0)
+             .current_dir(&self.scripts)
+@@ -334,7 +334,9 @@ mod tests {
+         for n in ["run.sh", "setup.sh"] {
+             std::fs::write(scripts.join(n), "touch executed").unwrap();
+         }
+-        std::os::unix::fs::symlink("/bin/true", scripts.join("common.sh")).unwrap();
++        let target = r.join("true");
++        std::fs::write(&target, "").unwrap();
++        std::os::unix::fs::symlink(&target, scripts.join("common.sh")).unwrap();
+         let env = Environment::capture();
+         assert!(Install::at(&env, &scripts, Path::new(""), true).is_err());
+         assert!(Install::at(&env, r, Path::new(""), true).is_err());
+--- a/launcher/src-tauri/src/process/tests_linux.rs
++++ b/launcher/src-tauri/src/process/tests_linux.rs
+@@ -51,10 +51,10 @@ fn fake_package(command: &mut Command, root: &Path) {
+         tool.join("wine"),
+         root.join("GE Proton/proton"),
+     ] {
+-        fs::write(&runner,r#"#!/bin/bash
++        fs::write(&runner,r#"#!/bin/sh
+ printf '%s\n' "$@" > "$RECORD"
+ printf '%s\n' "$PWD" "$WINEPREFIX" "$LARP_FSR_PATH" "$LARP_FRAME_RATE" "$LARP_UPSCALER_SCALE" "$LARP_FRAME_GENERATION" "$VKD3D_CONFIG" "$LARP_PIPELINE_WORKERS" "$LARP_GAME_DIR" > "$RECORD.env"
+-if [[ $2 == prepare-shaders && -f $RECORD.legacy ]]; then echo "unrecognized subcommand 'prepare-shaders'" >&2; exit 2; fi
++if [ "$2" = prepare-shaders ] && [ -f "$RECORD.legacy" ]; then echo "unrecognized subcommand 'prepare-shaders'" >&2; exit 2; fi
+ echo 'prepared 2/2 shaders (2 cached, 0 newly translated, 3 pipelines, 0 skipped)'
+ "#).unwrap();
+         fs::set_permissions(runner, fs::Permissions::from_mode(0o755)).unwrap();
+@@ -67,7 +67,7 @@ echo 'prepared 2/2 shaders (2 cached, 0 newly translated, 3 pipelines, 0 skipped
+         .env("XDG_DATA_HOME", "relative")
+         .env("XDG_CACHE_HOME", "")
+         .env("BASH_ENV", hook)
+-        .env("PATH", format!(":.:{}:/bin:/usr/bin", tool.display()))
++        .env("PATH", format!(":.:{}:/bin:/usr/bin:{}", tool.display(), std::env::var("PATH").unwrap_or_default()))
+         .env("PROTONPATH", root.join("GE Proton"))
+         .env("RECORD", root.join("record"))
+         .env("WINEPREFIX", root.join("inherited"))

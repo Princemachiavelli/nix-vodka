@@ -1,0 +1,70 @@
+--- a/umu/umu_run.py
++++ b/umu/umu_run.py
+@@ -883,8 +883,9 @@
+         if not has_umu_setup(_rt.path, _rt.machine) and check_runtime(
+             _rt.path, _rt.as_tuple()
+         ):
+             return False
+-        write_install_marker(_rt.path)
++        if not has_runtime_installed(_rt.path):
++            write_install_marker(_rt.path)
+         return True
+ 
+     # Opt to use the system's native CA bundle rather than certifi's
+@@ -965,20 +966,27 @@
+             runtime_name, runtime_variant, _ = runtime_version
+             os.environ["RUNTIMEPATH"] = runtime_variant
+ 
+-        try:
+-            log.debug("Connecting to '1.1.1.1'...")
+-            with socket(AF_INET, SOCK_DGRAM) as sock:
+-                sock.settimeout(5)
+-                sock.connect(("1.1.1.1", 53))
++        if (
++            os.environ.get("UMU_RUNTIME_UPDATE") == "0"
++            and runtime_variant
++            and has_umu_setup(UMU_LOCAL / runtime_variant, runtime.machine)
++        ):
+             prereq = True
+-        except TimeoutError:  # Request to a server timed out
+-            log.debug("Request timed out")
+-            prereq = _check_offline_runtime(runtime)
+-        except OSError as e:  # No internet
+-            if e.errno != ENETUNREACH:
+-                raise
+-            log.debug("Network is unreachable")
+-            prereq = _check_offline_runtime(runtime)
++        else:
++            try:
++                log.debug("Connecting to '1.1.1.1'...")
++                with socket(AF_INET, SOCK_DGRAM) as sock:
++                    sock.settimeout(5)
++                    sock.connect(("1.1.1.1", 53))
++                prereq = True
++            except TimeoutError:  # Request to a server timed out
++                log.debug("Request timed out")
++                prereq = _check_offline_runtime(runtime)
++            except OSError as e:  # No internet
++                if e.errno != ENETUNREACH:
++                    raise
++                log.debug("Network is unreachable")
++                prereq = _check_offline_runtime(runtime)
+ 
+         if not prereq:
+             err: str = (
+--- a/umu/umu_runtime.py
++++ b/umu/umu_runtime.py
+@@ -267,6 +267,13 @@
+     """Install or update the runtime for the current user."""
+     log.debug("Local: %s", local)
+ 
++    if os.environ.get("UMU_RUNTIME_UPDATE") == "0" and has_runtime_installed(local):
++        log.info(
++            "%s updates disabled and pre-installed runtime found, skipping network",
++            runtime_ver[1],
++        )
++        return
++
+     # Backfill markers for installs created before markers existed after verifying.
+     if not has_runtime_installed(local) and local.is_dir():
+         ret = check_runtime(local, runtime_ver)
