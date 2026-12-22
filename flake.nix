@@ -10,7 +10,7 @@
     };
 
     vodka-src = {
-      url = "github:skuza-oss/vodka/v0.8.1";
+      url = "github:skuza-oss/vodka/v0.9.0";
       flake = false;
     };
   };
@@ -45,7 +45,11 @@
             overlays = [ rust-overlay.overlays.default ];
           };
           outputs = import ./pkgs {
-            inherit pkgs sourceCommit sourceDate;
+            inherit
+              pkgs
+              sourceCommit
+              sourceDate
+              ;
             vodkaSrc = vodka-src;
           };
           vodka-d3d12-demo = pkgs.callPackage ./tests/d3d12-demo { };

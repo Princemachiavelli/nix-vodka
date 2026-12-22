@@ -4,10 +4,10 @@
  // Pin one digest over the sorted release manifest (name, NUL, binary SHA-256), including
  // the guarded variant. Regenerate with bundled_shader_fingerprint when shipping changed
  // replacements. Launcher-only builds never read Cargo's DXC outputs.
--const SHADER_PACK_SHA256: &str = "07c01fdb1554eda6d3cd1116d094bc9f6fa619722bcd6c1bfff40d2850d57ebf";
+-const SHADER_PACK_SHA256: &str = "03e8773e743584e3a0e762ad6f9ba4a841188eb80fc4dfc84c0a62004b7a8744";
 +const SHADER_PACK_SHA256: &str = match option_env!("VODKA_SHADER_PACK_SHA256") {
 +    Some(digest) => digest,
-+    None => "07c01fdb1554eda6d3cd1116d094bc9f6fa619722bcd6c1bfff40d2850d57ebf",
++    None => "03e8773e743584e3a0e762ad6f9ba4a841188eb80fc4dfc84c0a62004b7a8744",
 +};
  
  fn shader_fingerprint(dir: &Path, names: &[&str]) -> Result<String> {

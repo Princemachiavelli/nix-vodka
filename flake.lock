@@ -46,16 +46,16 @@
     "vodka-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797656841,
-        "narHash": "sha256-/8QSZlN3JuqhYQcahHPtNdRjjYilKf0thsggLt9JeCY=",
+        "lastModified": 1797915181,
+        "narHash": "sha256-evFoLsNCdO1joh1R5ZhCrKk+cQpZ7oMpjFy813g2Tos=",
         "owner": "skuza-oss",
         "repo": "vodka",
-        "rev": "da4549a766325faecbd58d7c0b830b1614d2b44b",
+        "rev": "e71f45ab581e2a6e4562e3dd4413ee72a29add5b",
         "type": "github"
       },
       "original": {
         "owner": "skuza-oss",
-        "ref": "v0.8.1",
+        "ref": "v0.9.0",
         "repo": "vodka",
         "type": "github"
       }
