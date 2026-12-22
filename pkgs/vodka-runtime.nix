@@ -14,7 +14,7 @@
   version,
   buildId,
   sourceCommit,
-  xwinCacheHash ? "sha256-Yp2AwL9qxn4jmCH+jOdmecFYhQXleyLH1+FP3OJjozo=",
+  xwinCacheHash ? "sha256-flaUGYOU3JiwfXYwqfyXrZDeHXuYbyCeE6VEn2B0KtY=",
 }:
 
 let
